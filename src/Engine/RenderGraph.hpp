@@ -1497,7 +1497,7 @@ class Render_Graph
 			    vk::DeviceSize offset     = 0;
 			    render_node->Get_Curr_Cmd().bindVertexBuffers(
 			        0, 1,
-			        &resources_manager->Get_Staged_Buff_From_Name("quad_default")->device_buffer->buffer_handle.get(),
+			        &resources_manager->Get_Staged_Buff_From_Name("quad_verts_default")->device_buffer->buffer_handle.get(),
 			        &offset);
 			    render_node->Get_Curr_Cmd().bindIndexBuffer(
 			        resources_manager->Get_Staged_Buff_From_Name("quad_index_default")->device_buffer->buffer_handle.get(), 0, vk::IndexType::eUint32);

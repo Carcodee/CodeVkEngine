@@ -10,7 +10,6 @@
 
 namespace rendering
 {
-
     struct Debug_Voxels_Mvp
     {
         glm::mat4 proj_view = glm::mat4(1.0);
@@ -20,6 +19,7 @@ namespace rendering
         alignas(16) glm::uvec3 plane_selected = glm::uvec3{1, 1, 0};
         uint32_t selected_dimension_offset = 0;
     };
+
     struct Mvp_Pc
     {
         glm::mat4 model = glm::mat4(1.0);
@@ -208,7 +208,7 @@ namespace rendering
                 scales.emplace_back(util::M_Exp(glm::vec3(splats[i].scale_0, splats[i].scale_1, splats[i].scale_2)));
                 rots.emplace_back(
                     -util::M_Normalize_Rotation(glm::vec4(splats[i].rot_0, splats[i].rot_1, splats[i].rot_2,
-                                                         splats[i].rot_3)));
+                                                          splats[i].rot_3)));
                 glm::vec3 sh = glm::vec3(splats[i].f_dc_0, splats[i].f_dc_1, splats[i].f_dc_2);
                 cols.emplace_back(sh);
                 alphas.emplace_back(util::M_Sigmoid(splats[i].opacity));
@@ -270,6 +270,7 @@ namespace rendering
         float cell_size = 0.5f;
         alignas(16) glm::uvec3 plane_selected = glm::uvec3{1, 1, 0};
         uint32_t selected_dimension_offset = 0;
+
         uint64_t Get_Size() const
         {
             return uint64_t(dimensions.x) * dimensions.y * dimensions.z;
@@ -286,7 +287,54 @@ namespace rendering
             }
             return std::isfinite(cell_size) && cell_size > 0.0f;
         }
+
+        glm::mat4 Get_Plane_Model_Mat(float extra_offset = 0.0f)
+        {
+            glm::vec3 up = glm::vec3(0);
+            glm::vec3 right = glm::vec3(0);
+            glm::vec3 forward = glm::vec3(0);
+            int d_right = -1;
+            int d_up = -1;
+            if (plane_selected.x == 1 && plane_selected.y == 1)
+            {
+                up = glm::vec3(0.0, 1.0, 0.0);
+                right = glm::vec3(1.0, 0.0, 0.0);
+                d_up = dimensions.y;
+                d_right = dimensions.x;
+            }
+            else if (plane_selected.x == 1 && plane_selected.z == 1)
+            {
+                up = glm::vec3(0.0, 0.0, 1.0);
+                right = glm::vec3(1.0, 0.0, 0.0);
+                d_up = dimensions.z;
+                d_right = dimensions.x;
+            }
+            else if (plane_selected.y == 1 && plane_selected.z == 1)
+            {
+                up = glm::vec3(0.0, 1.0, 0.0);
+                right = glm::vec3(0.0, 0.0, 1.0);
+                d_up = dimensions.y;
+                d_right = dimensions.z;
+            }
+            assert(glm::length(up) > 0.0f || glm::length(right) > 0.0f);
+            forward = glm::cross(up, right);
+            glm::vec3 forward_offset = forward;
+            forward_offset.x *= selected_dimension_offset * cell_size + extra_offset;
+            forward_offset.y *= selected_dimension_offset * cell_size + extra_offset;
+            forward_offset.z *= selected_dimension_offset * cell_size + extra_offset;
+
+            forward = glm::abs(forward);
+
+            glm::mat4 model_mat = glm::mat4(glm::vec4(right * float(d_right), 0.0), glm::vec4(up * float(d_up), 0.0), glm::vec4(forward, 0.0),
+                                            glm::vec4(origin.x + forward_offset.x, origin.y + forward_offset.y,
+                                                      origin.z - forward_offset.z, 1.0));
+
+            // model_mat = glm::scale(model_mat, glm::vec3(cell_size * dimensions.x, cell_size * dimensions.y, 1.0));
+            model_mat = glm::scale(model_mat, glm::vec3(cell_size));
+            return model_mat;
+        }
     };
+
     static_assert(offsetof(Pc_Voxel_Grid, dimensions) == 16);
     static_assert(offsetof(Pc_Voxel_Grid, cell_size) == 28);
     static_assert(offsetof(Pc_Voxel_Grid, plane_selected) == 32);
@@ -295,9 +343,10 @@ namespace rendering
 
     struct Voxel_Grid
     {
-        Pc_Voxel_Grid pc_voxel_grid  {};
+        Pc_Voxel_Grid pc_voxel_grid{};
         engine::Render_Graph* render_graph = nullptr;
         std::string name;
+
         void Init(const std::string& voxel_name, engine::Render_Graph* render_graph_in)
         {
             name = "CellsBuffer_" + voxel_name;
@@ -306,16 +355,16 @@ namespace rendering
                 name, vk::BufferUsageFlagBits::eStorageBuffer | vk::BufferUsageFlagBits::eTransferDst,
                 {vk::MemoryPropertyFlagBits::eHostCoherent | vk::MemoryPropertyFlagBits::eHostVisible},
                 sizeof(uint32_t) * pc_voxel_grid.Get_Size(),
-                sizeof(uint32_t),nullptr
+                sizeof(uint32_t), nullptr
             });
         }
+
         void Reset()
         {
-            render_graph->resources_manager->Set_Buffer(name, sizeof(uint32_t) * pc_voxel_grid.Get_Size(), sizeof(uint32_t), nullptr);
+            render_graph->resources_manager->Set_Buffer(name, sizeof(uint32_t) * pc_voxel_grid.Get_Size(),
+                                                        sizeof(uint32_t), nullptr);
         }
-
     };
-
 } // namespace rendering
 
 

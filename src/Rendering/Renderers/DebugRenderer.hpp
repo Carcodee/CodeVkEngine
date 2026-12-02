@@ -235,7 +235,9 @@ namespace rendering
                         {
                             return;
                         }
-                        pc_projection.model = glm::mat4(5.0);
+
+
+                        pc_projection.model = cfd_renderer->voxel_grid.pc_voxel_grid.Get_Plane_Model_Mat(0.0f);
                         pc_projection.proj_view = current_view_cam->Get_View_Proj();
 
                         vk::DeviceSize offset = 0;
@@ -250,7 +252,7 @@ namespace rendering
                                                            0, sizeof(Mvp_Pc), &pc_projection);
                         node->Get_Curr_Cmd().bindVertexBuffers(
                             0, 1, &render_graph->
-                                   resources_manager->Get_Staged_Buff_From_Name("quad_default")->device_buffer->
+                                   resources_manager->Get_Staged_Buff_From_Name("quad_verts_default_01")->device_buffer->
                                    buffer_handle.
                                    get(), &offset);
                         node->Get_Curr_Cmd().bindIndexBuffer(

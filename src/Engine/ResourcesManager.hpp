@@ -922,13 +922,28 @@ namespace engine
             engine::Image_View* image_view_handle = Get_Image("bf", image_info_bf, 0, 0);
 
             engine::Buffer* quad_vert_buffer = Get_Stage_Buffer(
-                                                   "quad_default", vk::BufferUsageFlagBits::eVertexBuffer,
+                                                   "quad_verts_default", vk::BufferUsageFlagBits::eVertexBuffer,
                                                    sizeof(engine::Vertex_2d) * engine::Vertex_2d::Get_Quad_Vertices().
                                                    size(),
                                                    sizeof(engine::Vertex_2d),
                                                    engine::Vertex_2d::Get_Quad_Vertices().data())
                                                ->device_buffer.get();
 
+            engine::Buffer* quad_vert_buffer_centered = Get_Stage_Buffer(
+                                                   "quad_verts_default_unit_centered", vk::BufferUsageFlagBits::eVertexBuffer,
+                                                   sizeof(engine::Vertex_2d) * engine::Vertex_2d::Get_Quad_Vertices_Unit_Centered().
+                                                   size(),
+                                                   sizeof(engine::Vertex_2d),
+                                                   engine::Vertex_2d::Get_Quad_Vertices_Unit_Centered().data())
+                                               ->device_buffer.get();
+
+            engine::Buffer* quad_vert_buffer_01 = Get_Stage_Buffer(
+                                                   "quad_verts_default_01", vk::BufferUsageFlagBits::eVertexBuffer,
+                                                   sizeof(engine::Vertex_2d) * engine::Vertex_2d::Get_Quad_Vertices_01().
+                                                   size(),
+                                                   sizeof(engine::Vertex_2d),
+                                                   engine::Vertex_2d::Get_Quad_Vertices_01().data())
+                                               ->device_buffer.get();
             engine::Buffer* quad_index_buffer = Get_Stage_Buffer(
                                                     "quad_index_default", vk::BufferUsageFlagBits::eIndexBuffer,
                                                     sizeof(uint32_t) * engine::Vertex_2d::Get_Quad_Indices().size(),

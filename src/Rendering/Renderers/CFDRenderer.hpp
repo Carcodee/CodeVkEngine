@@ -139,7 +139,7 @@ namespace rendering
 
                     vk::DeviceSize offset = 0;
                     node->Get_Curr_Cmd().bindVertexBuffers(
-                        0, 1, &render_graph->resources_manager->Get_Staged_Buff_From_Name("quad_default")->device_buffer
+                        0, 1, &render_graph->resources_manager->Get_Staged_Buff_From_Name("quad_verts_default")->device_buffer
                                            ->buffer_handle.get(), &offset);
 
                     node->Get_Curr_Cmd().bindIndexBuffer(

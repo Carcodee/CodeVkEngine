@@ -134,6 +134,26 @@ struct Vertex_2d
 		return vertex_layout;
 	}
 
+	static std::vector<Vertex_2d> Get_Quad_Vertices_01()
+	{
+		std::vector<Vertex_2d> quad_vertices = {
+			{{0.0f, 1.0f}, {0.0f, 1.0f}},
+			{{0.0f, 0.0f}, {0.0f, 0.0f}},
+			{{1.0f, 0.0f}, {1.0f, 0.0f}},
+			{{1.0f, 1.0f}, {1.0f, 1.0f}}};
+		return quad_vertices;
+	}
+
+	static std::vector<Vertex_2d> Get_Quad_Vertices_Unit_Centered()
+	{
+		std::vector<Vertex_2d> quad_vertices = {
+			{{-0.5f, 0.5f}, {0.0f, 1.0f}},
+			{{-0.5f, -0.5f}, {0.0f, 0.0f}},
+			{{0.5f, -0.5f}, {1.0f, 0.0f}},
+			{{0.5f, 0.5f}, {1.0f, 1.0f}}};
+		return quad_vertices;
+	}
+
 	static std::vector<Vertex_2d> Get_Quad_Vertices()
 	{
 		std::vector<Vertex_2d> quad_vertices = {
