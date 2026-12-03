@@ -128,6 +128,82 @@ namespace rendering
             }
             if (cfd_renderer)
             {
+
+                auto slice_attachment = Get_Color_Attachment_Info(Blend_Configs::B_Opaque,
+                                                                    glm::vec4(0.0f),
+                                                                    core->swapchain_ref->Get_Format(),
+                                                                    vk::AttachmentLoadOp::eLoad);
+                ;
+                auto depth_attachment_view = Resources_Manager::Get_Instance()->Get_Image_View_From_Name("depthAttachment");
+                auto slice_projection_v_shader = render_graph->resources_manager->Get_Shader(
+                    shader_path + "\\spirvGlsl\\Common\\meshDraw.vert.spv", S_Vert);
+                auto slice_projection_f_shader = render_graph->resources_manager->Get_Shader(
+                    shader_path + "\\spirvGlsl\\DebugRendering\\sliceProj.frag.spv", S_Frag);
+                auto render_node_slice_proj = render_graph->Add_Pass("slice_proj_mesh");
+                render_node_slice_proj->G_Set_Vert_Shader(slice_projection_v_shader);
+                render_node_slice_proj->G_Set_Frag_Shader(slice_projection_f_shader);
+                render_node_slice_proj->
+                    G_Set_Framebuffer_Size(render_graph->current_back_buffer->image_metadata->Get_Image_Size());
+                render_node_slice_proj->G_Set_Vertex_Input(Vertex_2d::Get_Vertex_Input());
+                render_node_slice_proj->G_Add_Color_Attachment_Output(0, slice_attachment);
+                // render_node_slice_proj->G_Set_Depth_Attachment_Output(Get_Depth_Attachment_Info(vk::AttachmentLoadOp::eLoad));
+                // render_node_slice_proj->G_Set_Depth_Config(Depth_Configs::D_Enable);
+                // render_node_slice_proj->G_Set_Depth_Image_Resource(depth_attachment_view);
+                render_node_slice_proj->G_Set_Push_Constant_Size(sizeof(Mvp_Pc));
+                render_node_slice_proj->G_Set_Color_Image_Attachment_Binding(0, render_graph->current_back_buffer);
+                render_node_slice_proj->G_Set_Graphics_Pipeline_Configs({
+                    Rasterization_Configs::R_Fill, Topology_Configs::T_Triangle
+                });
+                render_node_slice_proj->Depends_On("voxelizer");
+                render_node_slice_proj->Build_Render_Graph_Node();
+
+                render_node_slice_proj->G_Set_Render_Operation(new std::function<void()>(
+                    [this]()
+                    {
+                        const auto& grid = cfd_renderer->voxel_grid.pc_voxel_grid;
+                        const uint64_t voxel_count = grid.Get_Size();
+                        // Draw the bounds and selected slice before the voxel instances.
+                        if (!grid.Is_Valid())
+                        {
+                            return;
+                        }
+
+                        glm::vec3 quad_offset = (-glm::vec3(cfd_renderer->voxel_grid.pc_voxel_grid.plane_selected) * cfd_renderer->voxel_grid.pc_voxel_grid.cell_size / 2.0f);
+
+
+                        pc_projection.model = cfd_renderer->voxel_grid.pc_voxel_grid.Get_Plane_Model_Mat(quad_offset);
+                        pc_projection.proj_view = current_view_cam->Get_View_Proj();
+
+                        auto* img = render_graph->resources_manager->Get_Storage_From_Name("fluid_sim_smoke_texture");
+                        glm::ivec2 sim_size = img->image_metadata->Get_Image_Size();
+
+                        vk::DeviceSize offset = 0;
+                        auto node = render_graph->Get_Node("slice_proj_mesh");
+
+                        node->G_Set_Buffer(
+                            "properties",
+                            sim_size);
+                        node->G_Set_Storage_Image(
+                            "slice_tex",
+                            render_graph->resources_manager->Get_Storage_From_Name("fluid_sim_smoke_texture"));
+
+                        node->Get_Curr_Cmd().pushConstants(node->gpu_pipeline_ref->pipeline_layout.get(),
+                                                           vk::ShaderStageFlagBits::eVertex |
+                                                           vk::ShaderStageFlagBits::eFragment,
+                                                           0, sizeof(Mvp_Pc), &pc_projection);
+
+                        node->Get_Curr_Cmd().bindVertexBuffers(
+                            0, 1, &render_graph->
+                                   resources_manager->Get_Staged_Buff_From_Name("quad_verts_default_01")->device_buffer->
+                                   buffer_handle.
+                                   get(), &offset);
+                        node->Get_Curr_Cmd().bindIndexBuffer(
+                            render_graph->resources_manager->Get_Staged_Buff_From_Name("quad_index_default")->
+                                          device_buffer->buffer_handle.get(), 0,
+                            vk::IndexType::eUint32);
+                        node->Get_Curr_Cmd().drawIndexed(
+                            6, 1, 0, 0, 0);
+                    }));
                 auto overlay_attachment = Get_Color_Attachment_Info(Blend_Configs::B_Alpha_Blend,
                                                                     glm::vec4(0.0f),
                                                                     core->swapchain_ref->Get_Format(),
@@ -145,7 +221,9 @@ namespace rendering
                 render_node->G_Set_Push_Constant_Size(sizeof(Debug_Voxels_Mvp));
                 render_node->G_Set_Vertex_Input(D_Vertex_3d::Get_Vertex_Input());
                 render_node->G_Add_Color_Attachment_Output(0, overlay_attachment);
-                render_node->G_Set_Depth_Config(Depth_Configs::D_None);
+                // render_node_slice_proj->G_Set_Depth_Attachment_Output(Get_Depth_Attachment_Info(vk::AttachmentLoadOp::eLoad));
+                // render_node_slice_proj->G_Set_Depth_Config(Depth_Configs::D_Enable);
+                // render_node_slice_proj->G_Set_Depth_Image_Resource(depth_attachment_view);
                 render_node->G_Set_Color_Image_Attachment_Binding(0, render_graph->current_back_buffer);
                 render_node->G_Set_Graphics_Pipeline_Configs({
                     Rasterization_Configs::R_Fill, Topology_Configs::T_Triangle
@@ -197,70 +275,6 @@ namespace rendering
                             vk::IndexType::eUint32);
                         node->Get_Curr_Cmd().drawIndexed(
                             36, static_cast<uint32_t>(voxel_count) + overlay_instances, 0, 0, 0);
-                    }));
-
-
-
-                auto slice_attachment = Get_Color_Attachment_Info(Blend_Configs::B_Opaque,
-                                                                    glm::vec4(0.0f),
-                                                                    core->swapchain_ref->Get_Format(),
-                                                                    vk::AttachmentLoadOp::eLoad);
-                auto slice_projection_v_shader = render_graph->resources_manager->Get_Shader(
-                    shader_path + "\\spirvGlsl\\Common\\meshDraw.vert.spv", S_Vert);
-                auto slice_projection_f_shader = render_graph->resources_manager->Get_Shader(
-                    shader_path + "\\spirvGlsl\\DebugRendering\\sliceProj.frag.spv", S_Frag);
-                auto render_node_slice_proj = render_graph->Add_Pass("slice_proj_mesh");
-                render_node_slice_proj->G_Set_Vert_Shader(slice_projection_v_shader);
-                render_node_slice_proj->G_Set_Frag_Shader(slice_projection_f_shader);
-                render_node_slice_proj->
-                    G_Set_Framebuffer_Size(render_graph->current_back_buffer->image_metadata->Get_Image_Size());
-                render_node_slice_proj->G_Set_Vertex_Input(Vertex_2d::Get_Vertex_Input());
-                render_node_slice_proj->G_Add_Color_Attachment_Output(0, slice_attachment);
-                render_node_slice_proj->G_Set_Depth_Config(Depth_Configs::D_None);
-                render_node_slice_proj->G_Set_Push_Constant_Size(sizeof(Mvp_Pc));
-                render_node_slice_proj->G_Set_Color_Image_Attachment_Binding(0, render_graph->current_back_buffer);
-                render_node_slice_proj->G_Set_Graphics_Pipeline_Configs({
-                    Rasterization_Configs::R_Fill, Topology_Configs::T_Triangle
-                });
-                render_node_slice_proj->Depends_On(render_node);
-                render_node_slice_proj->Build_Render_Graph_Node();
-
-                render_node_slice_proj->G_Set_Render_Operation(new std::function<void()>(
-                    [this]()
-                    {
-                        const auto& grid = cfd_renderer->voxel_grid.pc_voxel_grid;
-                        const uint64_t voxel_count = grid.Get_Size();
-                        // Draw the bounds and selected slice before the voxel instances.
-                        if (!grid.Is_Valid())
-                        {
-                            return;
-                        }
-
-
-                        pc_projection.model = cfd_renderer->voxel_grid.pc_voxel_grid.Get_Plane_Model_Mat(0.0f);
-                        pc_projection.proj_view = current_view_cam->Get_View_Proj();
-
-                        vk::DeviceSize offset = 0;
-                        auto node = render_graph->Get_Node("slice_proj_mesh");
-                        node->G_Set_Buffer(
-                            "Voxels",
-                            render_graph->resources_manager->Get_Buff_From_Name(cfd_renderer->voxel_grid.name));
-
-                        node->Get_Curr_Cmd().pushConstants(node->gpu_pipeline_ref->pipeline_layout.get(),
-                                                           vk::ShaderStageFlagBits::eVertex |
-                                                           vk::ShaderStageFlagBits::eFragment,
-                                                           0, sizeof(Mvp_Pc), &pc_projection);
-                        node->Get_Curr_Cmd().bindVertexBuffers(
-                            0, 1, &render_graph->
-                                   resources_manager->Get_Staged_Buff_From_Name("quad_verts_default_01")->device_buffer->
-                                   buffer_handle.
-                                   get(), &offset);
-                        node->Get_Curr_Cmd().bindIndexBuffer(
-                            render_graph->resources_manager->Get_Staged_Buff_From_Name("quad_index_default")->
-                                          device_buffer->buffer_handle.get(), 0,
-                            vk::IndexType::eUint32);
-                        node->Get_Curr_Cmd().drawIndexed(
-                            6, 1, 0, 0, 0);
                     }));
 
             }

@@ -54,7 +54,7 @@ void main() {
     Get_Texture(material.normal_offset, material_normal);
     
     if(material_normal ==vec4(0)){
-//        material_normal = vec4(norm, 1.0);
+        material_normal = vec4(norm, 1.0);
     }else{
         vec3 bit_tang = normalize(cross(tang.xyz, norm.xyz));
         mat3 tbn = mat3(tang.xyz, bit_tang, norm.xyz);

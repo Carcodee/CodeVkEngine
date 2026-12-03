@@ -30,14 +30,14 @@ static engine::Attachment_Info Get_Color_Attachment_Info(Blend_Configs blend_con
 	return vk_attachment_info;
 }
 
-static engine::Attachment_Info Get_Depth_Attachment_Info(vk::Format format = vk::Format::eD32Sfloat)
+static engine::Attachment_Info Get_Depth_Attachment_Info(vk::AttachmentLoadOp load_op = vk::AttachmentLoadOp::eClear , vk::AttachmentStoreOp store_op = vk::AttachmentStoreOp::eStore, vk::Format format = vk::Format::eD32Sfloat)
 {
 	engine::Attachment_Info vk_attachment_info;
 	vk_attachment_info.vk_attachment_info = vk::RenderingAttachmentInfo()
 	                                    .setImageView(nullptr)
 	                                    .setImageLayout(vk::ImageLayout::eDepthAttachmentOptimal)
-	                                    .setLoadOp(vk::AttachmentLoadOp::eClear)
-	                                    .setStoreOp(vk::AttachmentStoreOp::eStore)
+	                                    .setLoadOp(load_op)
+	                                    .setStoreOp(store_op)
 	                                    .setClearValue(vk::ClearValue(vk::ClearDepthStencilValue(1.0f, 0)));
 	vk_attachment_info.format = format;
 

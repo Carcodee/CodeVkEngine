@@ -1799,7 +1799,7 @@ class Imgui_Renderer
 			ImGui::EndTable();
 		}
 
-		ImGui::TextDisabled("Right-click and drag over the viewport to apply the selected tool.");
+		ImGui::TextDisabled("Left-click + shift and drag over the viewport to apply the selected tool.");
 
 		const ImVec2 mouse_position     = ImGui::GetMousePos();
 		const float  viewport_width     = std::max(1.0f, scene_viewport_max.x - scene_viewport_min.x);
@@ -1816,8 +1816,8 @@ class Imgui_Renderer
 			    mouse_position, radius_pixels,
 			    ImGui::GetColorU32(imgui_renderer_ui::Accent_Color()), 48, 1.5f);
 		}
-		if (fluid_tool_enabled && mouse_over_viewport &&
-		    ImGui::IsMouseDown(ImGuiMouseButton_Right))
+		if (fluid_tool_enabled && mouse_over_viewport
+		    && ImGui::IsKeyDown(ImGuiKey_LeftShift) && ImGui::IsMouseDown(ImGuiMouseButton_Left))
 		{
 			const float u = glm::clamp(
 			    (mouse_position.x - scene_viewport_min.x) / viewport_width, 0.0f, 1.0f);

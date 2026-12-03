@@ -287,47 +287,71 @@ namespace rendering
             }
             return std::isfinite(cell_size) && cell_size > 0.0f;
         }
+        void Get_Plane_Axis(glm::vec3& right, glm::vec3& up, glm::vec3& forward)
+        {
+            if (plane_selected.x == 1 && plane_selected.y == 1)
+            {
+                up = glm::vec3(0.0, 1.0, 0.0);
+                right = glm::vec3(1.0, 0.0, 0.0);
+            }
+            else if (plane_selected.x == 1 && plane_selected.z == 1)
+            {
+                up = glm::vec3(0.0, 0.0, 1.0);
+                right = glm::vec3(1.0, 0.0, 0.0);
+            }
+            else if (plane_selected.y == 1 && plane_selected.z == 1)
+            {
+                up = glm::vec3(0.0, 1.0, 0.0);
+                right = glm::vec3(0.0, 0.0, 1.0);
+            }
+            assert(glm::length(up) > 0.0f || glm::length(right) > 0.0f);
+            forward = glm::cross(up, right);
+        }
+        void Get_Right_Up_For_Dimensions(int& d_right, int& d_up, int& d_for)
+        {
+            if (plane_selected.x == 1 && plane_selected.y == 1)
+            {
+                d_up = dimensions.y;
+                d_right = dimensions.x;
+                d_for = dimensions.z;
+            }
+            else if (plane_selected.x == 1 && plane_selected.z == 1)
+            {
+                d_up = dimensions.z;
+                d_right = dimensions.x;
+                d_for = dimensions.y;
+            }
+            else if (plane_selected.y == 1 && plane_selected.z == 1)
+            {
+                d_up = dimensions.y;
+                d_right = dimensions.z;
+                d_for = dimensions.x;
+            }
 
-        glm::mat4 Get_Plane_Model_Mat(float extra_offset = 0.0f)
+        }
+
+        glm::mat4 Get_Plane_Model_Mat(glm::vec3 extra_offset = glm::vec3(0.0f))
         {
             glm::vec3 up = glm::vec3(0);
             glm::vec3 right = glm::vec3(0);
             glm::vec3 forward = glm::vec3(0);
             int d_right = -1;
             int d_up = -1;
-            if (plane_selected.x == 1 && plane_selected.y == 1)
-            {
-                up = glm::vec3(0.0, 1.0, 0.0);
-                right = glm::vec3(1.0, 0.0, 0.0);
-                d_up = dimensions.y;
-                d_right = dimensions.x;
-            }
-            else if (plane_selected.x == 1 && plane_selected.z == 1)
-            {
-                up = glm::vec3(0.0, 0.0, 1.0);
-                right = glm::vec3(1.0, 0.0, 0.0);
-                d_up = dimensions.z;
-                d_right = dimensions.x;
-            }
-            else if (plane_selected.y == 1 && plane_selected.z == 1)
-            {
-                up = glm::vec3(0.0, 1.0, 0.0);
-                right = glm::vec3(0.0, 0.0, 1.0);
-                d_up = dimensions.y;
-                d_right = dimensions.z;
-            }
-            assert(glm::length(up) > 0.0f || glm::length(right) > 0.0f);
-            forward = glm::cross(up, right);
+            int d_for = -1;
+
+            Get_Plane_Axis(right, up, forward);
+            Get_Right_Up_For_Dimensions(d_right, d_up, d_for);
+
             glm::vec3 forward_offset = forward;
-            forward_offset.x *= selected_dimension_offset * cell_size + extra_offset;
-            forward_offset.y *= selected_dimension_offset * cell_size + extra_offset;
-            forward_offset.z *= selected_dimension_offset * cell_size + extra_offset;
+            forward_offset.x *= selected_dimension_offset * cell_size;
+            forward_offset.y *= selected_dimension_offset * cell_size;
+            forward_offset.z *= selected_dimension_offset * cell_size;
 
             forward = glm::abs(forward);
 
             glm::mat4 model_mat = glm::mat4(glm::vec4(right * float(d_right), 0.0), glm::vec4(up * float(d_up), 0.0), glm::vec4(forward, 0.0),
-                                            glm::vec4(origin.x + forward_offset.x, origin.y + forward_offset.y,
-                                                      origin.z - forward_offset.z, 1.0));
+                                            glm::vec4(origin.x + forward_offset.x + extra_offset.x, origin.y + forward_offset.y + extra_offset.y,
+                                                      origin.z - forward_offset.z - extra_offset.z, 1.0));
 
             // model_mat = glm::scale(model_mat, glm::vec3(cell_size * dimensions.x, cell_size * dimensions.y, 1.0));
             model_mat = glm::scale(model_mat, glm::vec3(cell_size));
